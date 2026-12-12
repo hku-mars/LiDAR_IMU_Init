@@ -1,0 +1,25 @@
+<launch>
+<!-- Headless LI-Init demo: Livox Avia + built-in IMU (as in the authors' temporal-calibration bags).
+     Same node/params as launch/livox_avia.launch, but without RViz, with the topic / IMU-scale
+     values of the published test bags (/livox/imu/async, mean_acc_norm = 1 g) and a 10 s (instead of 20 s)
+     online refinement so that it completes before the 38 s bags end. -->
+	<arg name="lid_topic" default="/livox/lidar" />
+	<arg name="imu_topic" default="/livox/imu/async" />
+	<arg name="mean_acc_norm" default="1.0" />
+	<arg name="online_refine_time" default="10.0" />
+	<arg name="data_accum_length" default="400" />
+
+	<rosparam command="load" file="$(find lidar_imu_init)/config/avia.yaml" />
+	<param name="common/lid_topic" value="$(arg lid_topic)" />
+	<param name="common/imu_topic" value="$(arg imu_topic)" />
+	<param name="initialization/mean_acc_norm" value="$(arg mean_acc_norm)" />
+	<param name="initialization/online_refine_time" value="$(arg online_refine_time)" />
+	<param name="initialization/data_accum_length" value="$(arg data_accum_length)" />
+	<param name="pcd_save/pcd_save_en" value="false" />
+
+	<param name="point_filter_num" type="int" value="2"/>
+	<param name="max_iteration" type="int" value="5" />
+	<param name="cube_side_length" type="double" value="2000" />
+
+	<node pkg="lidar_imu_init" type="li_init" name="laserMapping" output="screen" required="true" />
+</launch>
