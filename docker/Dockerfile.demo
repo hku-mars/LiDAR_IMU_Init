@@ -1,0 +1,35 @@
+#### Headless demo image for LI-Init (Robust Real-time LiDAR-inertial Initialization, IROS 2022).
+####
+#### Layered on the upstream image built from docker/Dockerfile (ros:melodic, PCL, ceres-solver
+#### 2.0.0, livox_ros_driver v2.6.0 in /home/catkin_ws). This layer copies the repository into the
+#### catkin workspace, builds `lidar_imu_init` and adds a headless demo. No GPU needed.
+####
+#### Build (from the repository root):
+####   docker build --progress=plain -t osrr/hku-mars__lidar_imu_init:upstream docker/
+####   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/hku-mars__lidar_imu_init:demo .
+####
+#### Run the demo (downloads the authors' avia_500ms_indoor.bag, ~210 MB, reindexes it, plays it
+#### into li_init and checks that the estimated IMU-LiDAR time lag matches the injected 500 ms
+#### delay; prints "[demo] RESULT: PASS|FAIL", exits 0|1; ~1 min + download):
+####   docker run --rm --name osrr_liinit -v $PWD/bags:/data osrr/hku-mars__lidar_imu_init:demo
+#### Options (environment variables, see docker/demo/run_demo.sh):
+####   -e DEMO_BAG=avia_50ms_indoor|avia_100ms_indoor|avia_500ms_indoor|mid360_{50,100,500}ms_delay
+####   -e DEMO_LAG_TOL=0.05 (s)  -e DEMO_RATE=1.0  -e ROS_MASTER_PORT=11355
+####   extra roslaunch args after the image name, e.g.  ... :demo /run_demo.sh online_refine_time:=10
+#### Interactive shell:
+####   docker run --rm -it --name osrr_liinit_sh osrr/hku-mars__lidar_imu_init:demo bash
+ARG BASE_IMAGE=osrr/hku-mars__lidar_imu_init:upstream
+FROM ${BASE_IMAGE}
+
+SHELL ["/bin/bash", "-c"]
+
+COPY . /home/catkin_ws/src/LiDAR_IMU_Init
+RUN source /opt/ros/melodic/setup.bash && cd /home/catkin_ws && \
+    catkin_make -DCMAKE_BUILD_TYPE=Release -j"$(nproc)" 2>&1 | tail -20 && \
+    test -x /home/catkin_ws/devel/lib/lidar_imu_init/li_init
+
+COPY docker/demo/run_demo.sh /run_demo.sh
+RUN chmod +x /run_demo.sh
+ENV ROS_MASTER_PORT=11355 MPLBACKEND=Agg
+VOLUME /data
+CMD ["/run_demo.sh"]
